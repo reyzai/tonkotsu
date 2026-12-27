@@ -62,8 +62,8 @@ struct EventDetailView: View {
                     .font(.system(size: 12.5))
                     .foregroundStyle(.primary.opacity(0.85))
 
-                if let url = Self.meetingURL(for: event) {
-                    meetingRow(url: url)
+                if let link = Self.link(for: event) {
+                    linkRow(link)
                 } else if let location = event.location, !location.isEmpty {
                     metaRow(icon: "mappin.and.ellipse", text: location)
                 }
@@ -166,19 +166,21 @@ struct EventDetailView: View {
         }
     }
 
-    private func meetingRow(url: URL) -> some View {
+    private func linkRow(_ link: EventLink) -> some View {
         HStack(spacing: 8) {
-            Image(systemName: "video.fill")
+            Image(systemName: link.isMeeting ? "video.fill" : "link")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
-            Text(url.host() ?? url.absoluteString)
+            // Cut at the start: the end of a host says who owns it.
+            Text(link.host)
                 .font(.system(size: 12.5))
                 .lineLimit(1)
+                .truncationMode(.head)
             Spacer()
             // Primary glass Join. Deliberately not a Button: buttons in an
             // inactive panel render dimmed/gray, while a tinted glass
             // capsule view stays vivid (like the selected-day pill).
-            Text("Join")
+            Text(link.isMeeting ? "Join" : "Open")
                 .font(.system(size: 12.5, weight: .semibold))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 14)
@@ -192,12 +194,12 @@ struct EventDetailView: View {
                 .animation(.spring(response: 0.25, dampingFraction: 0.75), value: joinHovered)
                 .onHover { joinHovered = $0 }
                 .onTapGesture {
-                    NSWorkspace.shared.open(url)
+                    link.open()
                 }
                 .pointerStyle(.link)
-                .accessibilityLabel("Join meeting")
+                .accessibilityLabel(link.isMeeting ? "Join meeting" : "Open link")
                 .accessibilityAddTraits(.isButton)
-                .help(url.absoluteString)
+                .help(link.url.absoluteString)
         }
     }
 
@@ -263,31 +265,8 @@ struct EventDetailView: View {
         return "\(DateFormatting.string("MMM d", event.startDate)), \(time.string(from: event.startDate)) – \(DateFormatting.string("MMM d, yyyy", event.endDate)), \(time.string(from: event.endDate))"
     }
 
-    static func meetingURL(for event: CalendarEventItem) -> URL? {
-        // 1) Event URL if it looks like a meeting link.
-        if let url = event.url, isMeetingURL(url) { return url }
-        // 2) First meeting-looking URL in notes/location.
-        let texts = [event.notes ?? "", event.location ?? ""].joined(separator: "\n")
-        if let regex = try? NSRegularExpression(pattern: "https?://[^\\s\\)]+") {
-            let nsText = texts as NSString
-            let matches = regex.matches(in: texts, range: NSRange(location: 0, length: nsText.length))
-            for match in matches {
-                let raw = nsText.substring(with: match.range)
-                if let url = URL(string: raw), isMeetingURL(url) { return url }
-            }
-        }
-        // 3) Location that is itself a URL.
-        if let location = event.location, let url = URL(string: location), url.host() != nil {
-            return url
-        }
-        // 4) Any event URL.
-        return event.url
-    }
-
-    private static func isMeetingURL(_ url: URL) -> Bool {
-        guard let host = url.host()?.lowercased() else { return false }
-        return host.contains("meet.google") || host.contains("zoom") || host.contains("teams.microsoft")
-            || host.contains("webex") || host.hasSuffix(".meet") || host.contains("gotomeeting")
+    static func link(for event: CalendarEventItem) -> EventLink? {
+        EventLink.best(url: event.url, notes: event.notes, location: event.location)
     }
 
     static func estimatedHeight(for event: CalendarEventItem) -> CGFloat {
@@ -297,7 +276,7 @@ struct EventDetailView: View {
         var height: CGFloat = 32 // vertical padding
         height += lines(event.title, charsPerLine: 34) * 21 + 10 // header + spacing
         height += 10 + 18 // divider + date
-        if meetingURL(for: event) != nil || (event.location?.isEmpty == false) { height += 36 }
+        if link(for: event) != nil || (event.location?.isEmpty == false) { height += 36 }
         let metaCount = [event.recurrenceText, event.alarmText, event.eventStatus].compactMap { $0 }.count
         height += CGFloat(metaCount) * 24
         let attendeeCount = event.attendees.filter { !$0.isOrganizer }.count

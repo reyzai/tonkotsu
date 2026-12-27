@@ -311,10 +311,6 @@ final class AppState: ObservableObject {
     }
 
     func openEvent(_ event: CalendarEventItem) {
-        if let url = event.url {
-            NSWorkspace.shared.open(url)
-        } else {
-            openDateInCalendar(event.startDate)
-        }
+        openDateInCalendar(event.startDate)
     }
 }
