@@ -27,12 +27,25 @@ and it shows the events you already have in Calendar.
 
 ## Features
 
-- **Month grid** with event dots in your calendars' colors. You can turn on week numbers and start the week on Monday or Sunday.
-- **Agenda** with the next days that have events, starting from the day you select.
-- **Event details:** time, place, meeting link, alerts, attendees and notes.
+### Your month and what's next
+
+- A **month grid** with event dots in your calendars' colors. Turn on week numbers, shade the weekends, and start the week on Monday or Sunday.
+- An **agenda** with the next days that have events, starting from the day you select.
+- Drag sideways across the month to change it, or use the arrow keys.
 - **Pin** the panel to keep it open while you work.
-- **Choose what the menu bar shows:** five date formats, with or without the outline and the calendar icon.
-- **Choose which calendars to show**, and whether to launch at login.
+
+### Event details, one click away
+
+Click an event to see its time, place, alerts, attendees and notes. Links from Google Meet, Zoom, Microsoft Teams, Webex and GoTo Meeting get a **Join** button.
+
+> [!NOTE]
+> Anyone can send you an invitation, so Tonkotsu doesn't trust its links. It only opens web links, and a link that isn't from a known meeting service says **Open** instead of **Join** and shows where it goes.
+
+### Make it yours
+
+<img src="docs/screenshots/settings-menu-bar.png" alt="Menu Bar settings with five date formats" width="49%"> <img src="docs/screenshots/settings-calendars.png" alt="Calendars settings" width="49%">
+
+Choose one of five date formats for the menu bar, with or without the outline and the calendar icon. Choose which calendars to show, hide the dots or the agenda, and launch Tonkotsu at login.
 
 ## Keyboard shortcuts
 
@@ -48,22 +61,27 @@ These work while the panel is open.
 | Settings | <kbd>⌘</kbd><kbd>,</kbd> |
 | Quit | <kbd>⌘</kbd><kbd>Q</kbd> |
 
-You can also drag sideways across the month to change it.
-
-## Install
+## Getting started
 
 > [!IMPORTANT]
-> Tonkotsu needs macOS 26 or later. The download is for Apple silicon.
+> Tonkotsu needs macOS 26 (Tahoe) or later, on Apple Silicon.
 
-With [Homebrew](https://brew.sh):
+### Download
+
+Get the latest release from the [Releases page](https://github.com/reyzai/tonkotsu/releases/latest): download `Tonkotsu-<version>-arm64.dmg`, open it and drag **Tonkotsu** into **Applications**. Or install it with Homebrew:
 
 ```sh
+brew trust --cask reyzai/tonkotsu/tonkotsu
 brew install --cask reyzai/tonkotsu/tonkotsu
 ```
 
-Or download the DMG from the [latest release](https://github.com/reyzai/tonkotsu/releases/latest) and drag Tonkotsu to Applications. Both are signed and notarized. Update with `brew upgrade --cask tonkotsu`.
+Homebrew asks you to trust casks that aren't in its own repository, and that's what the first line does.
 
-The first time you open it, macOS asks for access to your calendars. If you said no, you can change it in **System Settings ▸ Privacy & Security ▸ Calendars**.
+Releases are signed with a Developer ID and notarized by Apple, so they open without Gatekeeper warnings. The first time you open Tonkotsu, macOS asks for access to your calendars. If you said no, you can change it in **System Settings ▸ Privacy & Security ▸ Calendars**.
+
+### Updates
+
+Tonkotsu doesn't update itself. With Homebrew, run `brew upgrade --cask tonkotsu`. Otherwise, download the new DMG from the [Releases page](https://github.com/reyzai/tonkotsu/releases).
 
 ### Build from source
 
@@ -72,9 +90,27 @@ You need Xcode 26 or later.
 ```sh
 git clone https://github.com/reyzai/tonkotsu.git && cd tonkotsu
 ./build.sh                          # → build/Tonkotsu.app
-cp -R build/Tonkotsu.app /Applications/
-open /Applications/Tonkotsu.app
+open build/Tonkotsu.app
 ```
+
+The code is in `Sources/Tonkotsu`. Start with `TonkotsuApp.swift` (the menu bar item), `PanelController.swift` (the window) and `PanelView.swift` (what's in it). The icon is `assets/icon/Tonkotsu.icon`; you can edit it with Icon Composer.
+
+| Option | What it does |
+| --- | --- |
+| `--demo` or `TONKOTSU_DEMO=1` | Shows sample events |
+| `--show-panel` | Opens the panel at launch |
+| `--show-settings` | Opens Settings at launch |
+| `TONKOTSU_DEBUG=1` | Logs the panel's position and size |
+
+### Releasing (maintainers)
+
+Set the version in `Resources/Info.plist`, then build the DMG:
+
+```sh
+SIGN_IDENTITY="Developer ID Application: …" NOTARY_PROFILE=… scripts/release.sh
+```
+
+The script signs, notarizes and staples both the app and the DMG, and prints the DMG's SHA-256. `NOTARY_PROFILE` is a keychain profile made by `xcrun notarytool store-credentials`. Then publish the DMG as a GitHub release tagged `v<version>`, and update the version and the SHA-256 in [homebrew-tonkotsu](https://github.com/reyzai/homebrew-tonkotsu).
 
 ### Try it with sample events
 
@@ -84,18 +120,16 @@ Demo mode shows made-up events and doesn't ask for calendar access. Quit Tonkots
 open -a Tonkotsu --args --demo --show-panel
 ```
 
-## Development
+## Where your data lives
 
-| Option | What it does |
+| What | Where |
 | --- | --- |
-| `--demo` or `TONKOTSU_DEMO=1` | Shows sample events |
-| `--show-panel` | Opens the panel at launch |
-| `--show-settings` | Opens Settings at launch |
-| `TONKOTSU_DEBUG=1` | Logs the panel's position and size |
-| `SIGN_IDENTITY="…" ./build.sh` | Signs with your certificate instead of ad hoc |
-| `scripts/release.sh` | Builds the signed and notarized DMG |
+| Events | In macOS Calendar. Tonkotsu reads them and doesn't keep a copy. |
+| Settings | `~/Library/Preferences/ai.reyz.tonkotsu.plist` |
 
-The code is in `Sources/Tonkotsu`. Start with `TonkotsuApp.swift` (the menu bar item), `PanelController.swift` (the window) and `PanelView.swift` (what's in it). The icon is `assets/icon/Tonkotsu.icon`; you can edit it with Icon Composer.
+## Built with
+
+SwiftUI and AppKit for the UI, and EventKit for the calendars. There are no third-party dependencies.
 
 ## License
 
