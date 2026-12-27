@@ -41,7 +41,6 @@ struct SettingsView: View {
 
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Color.clear.frame(height: 42) // traffic-light zone (no title bar)
             ForEach(SettingsSection.allCases) { section in
                 Button {
                     state.selectedSettingsSection = section
@@ -262,7 +261,7 @@ struct SettingsView: View {
         scroll {
             SettingsCard(title: "Layout", symbol: "calendar", tint: .orange) {
                 VStack(spacing: 14) {
-                    ToggleRow(icon: "calendar.weekday", tint: .orange,
+                    ToggleRow(icon: "calendar.day.timeline.left", tint: .orange,
                               title: "Start week on Monday",
                               subtitle: "Monday first, Sunday last",
                               isOn: Binding(get: { settings.startWeekOnMonday }, set: { settings.startWeekOnMonday = $0 }))
