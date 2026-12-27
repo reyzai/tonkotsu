@@ -258,11 +258,9 @@ final class PanelController: NSObject, ObservableObject, NSWindowDelegate {
         state.reloadEvents()
         animationGeneration += 1
         let generation = animationGeneration
-        let size = currentPanelSize()
-        let frame = anchorFrame(for: size)
-        var startFrame = frame
-        startFrame.origin.y += 4 // slide down into place (screen coords: y grows upwards)
-        panel.setFrame(startFrame, display: true)
+        // Straight to its final place, fading in only: a window's origin doesn't
+        // animate through animator(), so a slide would leave it off by its distance.
+        panel.setFrame(anchorFrame(for: currentPanelSize()), display: true)
         panel.alphaValue = 0
         panel.orderFrontRegardless()
         panel.makeKey()
@@ -272,7 +270,6 @@ final class PanelController: NSObject, ObservableObject, NSWindowDelegate {
             ctx.duration = 0.22
             ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
             panel.animator().alphaValue = 1
-            panel.animator().setFrameOrigin(frame.origin)
         }, completionHandler: { [weak self, weak panel] in
             MainActor.assumeIsolated {
                 guard let self, self.animationGeneration == generation, self.isVisible else { return }
@@ -304,14 +301,10 @@ final class PanelController: NSObject, ObservableObject, NSWindowDelegate {
         hideDetail(animated: true)
         if animated {
             panel.resignKey()
-            let target = panel.frame
             NSAnimationContext.runAnimationGroup({ ctx in
                 ctx.duration = 0.16
                 ctx.timingFunction = CAMediaTimingFunction(name: .easeIn)
                 panel.animator().alphaValue = 0
-                var origin = target.origin
-                origin.y += 5
-                panel.animator().setFrameOrigin(origin)
             }, completionHandler: { [weak self, weak panel] in
                 MainActor.assumeIsolated {
                     // A reopen that started before this fade-out finished
